@@ -1,0 +1,24 @@
+# Dataset (50k images — do not upload)
+data/
+
+# Model checkpoints
+checkpoints/
+*.h5
+*.keras
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.Python
+venv/
+.env/
+env/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/

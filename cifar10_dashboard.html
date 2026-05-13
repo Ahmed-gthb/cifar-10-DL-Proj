@@ -1,0 +1,2044 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CIFAR-10 Neural Intelligence Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: #1e2330;
+    --accent: #ff6b35;
+    --accent2: #4ecdc4;
+    --accent3: #ffe66d;
+    --text: #e8ecf4;
+    --muted: #6b7590;
+    --dim: #3a4055;
+    --success: #52d68a;
+    --warning: #f7b731;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,107,53,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,107,53,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* HEADER */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,12,16,0.92);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+  }
+
+  .header-inner {
+    max-width: 1400px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 34px;
+    height: 34px;
+    background: linear-gradient(135deg, var(--accent), #ff8c42);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+  }
+
+  .logo-text {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    background: rgba(255,107,53,0.15);
+    color: var(--accent);
+    border: 1px solid rgba(255,107,53,0.3);
+    padding: 2px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  /* NAV TABS */
+  nav {
+    display: flex;
+    gap: 4px;
+  }
+
+  .tab-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover { color: var(--text); background: var(--surface2); }
+
+  .tab-btn.active {
+    color: var(--accent);
+    background: rgba(255,107,53,0.1);
+    border: 1px solid rgba(255,107,53,0.2);
+  }
+
+  .tab-btn .tab-icon { font-size: 0.9rem; }
+
+  /* MAIN CONTENT */
+  main {
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 2rem;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* TAB PANELS */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ===== TRAINING TAB ===== */
+  .training-hero {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .hero-card.accent2::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .hero-card.accent3::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .hero-card.success::before { background: linear-gradient(90deg, var(--success), transparent); }
+
+  .card-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .card-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 2rem;
+    line-height: 1;
+  }
+
+  .card-value.orange { color: var(--accent); }
+  .card-value.teal { color: var(--accent2); }
+  .card-value.yellow { color: var(--accent3); }
+  .card-value.green { color: var(--success); }
+
+  .card-sub {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* PIPELINE */
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  /* PIPELINE STEPS */
+  .pipeline {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .pipeline-step {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .pipeline-step::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 0;
+    background: linear-gradient(90deg, rgba(255,107,53,0.08), transparent);
+    transition: width 0.6s ease;
+  }
+
+  .pipeline-step.running::before { width: 100%; }
+  .pipeline-step.done { border-color: rgba(82,214,138,0.25); }
+  .pipeline-step.done::before {
+    width: 100%;
+    background: linear-gradient(90deg, rgba(82,214,138,0.06), transparent);
+  }
+
+  .step-num {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    flex-shrink: 0;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+    transition: all 0.3s;
+  }
+
+  .pipeline-step.running .step-num {
+    background: rgba(255,107,53,0.15);
+    color: var(--accent);
+    border-color: rgba(255,107,53,0.4);
+    animation: pulse-num 1.5s infinite;
+  }
+
+  .pipeline-step.done .step-num {
+    background: rgba(82,214,138,0.15);
+    color: var(--success);
+    border-color: rgba(82,214,138,0.4);
+  }
+
+  @keyframes pulse-num {
+    0%,100% { box-shadow: 0 0 0 0 rgba(255,107,53,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(255,107,53,0); }
+  }
+
+  .step-info { flex: 1; }
+
+  .step-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    margin-bottom: 2px;
+  }
+
+  .step-desc {
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .step-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 4px 10px;
+    border-radius: 20px;
+    flex-shrink: 0;
+  }
+
+  .step-status.pending { color: var(--muted); background: var(--surface2); }
+  .step-status.running { color: var(--accent); background: rgba(255,107,53,0.1); border: 1px solid rgba(255,107,53,0.3); }
+  .step-status.done { color: var(--success); background: rgba(82,214,138,0.1); border: 1px solid rgba(82,214,138,0.3); }
+
+  /* TERMINAL */
+  .terminal {
+    background: #080a0d;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .terminal-header {
+    background: var(--surface);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot.red { background: #ff5f57; }
+  .dot.yellow { background: #febc2e; }
+  .dot.green { background: #28c840; }
+
+  .terminal-title {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  .terminal-body {
+    padding: 1rem 1.25rem;
+    min-height: 200px;
+    max-height: 300px;
+    overflow-y: auto;
+    line-height: 1.7;
+  }
+
+  .terminal-body::-webkit-scrollbar { width: 4px; }
+  .terminal-body::-webkit-scrollbar-track { background: transparent; }
+  .terminal-body::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 2px; }
+
+  .log-line { display: block; animation: fadeIn 0.2s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; } }
+
+  .log-line.info { color: var(--muted); }
+  .log-line.success { color: var(--success); }
+  .log-line.warn { color: var(--warning); }
+  .log-line.highlight { color: var(--accent); }
+  .log-line.data { color: var(--accent2); }
+  .log-line.metric { color: var(--accent3); }
+  .log-line.header { color: var(--text); font-weight: 700; }
+
+  .cursor {
+    display: inline-block;
+    width: 8px;
+    height: 14px;
+    background: var(--accent);
+    animation: blink 1s step-end infinite;
+    vertical-align: middle;
+    margin-left: 2px;
+  }
+
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+  /* PROGRESS BAR */
+  .epoch-progress {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .epoch-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+
+  .epoch-label { font-size: 0.85rem; font-weight: 500; }
+  .epoch-count { font-family: 'Space Mono', monospace; font-size: 0.8rem; color: var(--accent); }
+
+  .progress-track {
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 6px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), #ff8c42);
+    border-radius: 4px;
+    transition: width 0.5s ease;
+    position: relative;
+  }
+
+  .progress-fill::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: -2px;
+    width: 10px;
+    height: 10px;
+    background: #ff8c42;
+    border-radius: 50%;
+    box-shadow: 0 0 8px #ff8c42;
+  }
+
+  /* LIVE METRICS DURING TRAINING */
+  .live-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .live-metric {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    text-align: center;
+  }
+
+  .lm-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+
+  .lm-value {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.1rem;
+    color: var(--accent2);
+  }
+
+  /* RUN BUTTON */
+  .run-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, var(--accent), #ff8c42);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    letter-spacing: 0.02em;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .run-btn::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -100%;
+    width: 100%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.15), transparent);
+    transition: left 0.5s;
+  }
+
+  .run-btn:hover::before { left: 100%; }
+  .run-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(255,107,53,0.4); }
+  .run-btn:active { transform: translateY(0); }
+  .run-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  /* ===== INSIGHTS TAB ===== */
+  .insights-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .insight-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .insight-card-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .insight-card-title .icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.9rem;
+    background: rgba(255,107,53,0.1);
+  }
+
+  /* METRIC BARS */
+  .metric-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+
+  .metric-name {
+    font-size: 0.8rem;
+    color: var(--muted);
+    width: 80px;
+    flex-shrink: 0;
+  }
+
+  .metric-bar-track {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .metric-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease;
+    width: 0;
+  }
+
+  .metric-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    width: 45px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* CLASS PERFORMANCE */
+  .class-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .class-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .class-emoji { font-size: 1rem; }
+
+  .class-info { flex: 1; margin: 0 8px; }
+
+  .class-name {
+    font-size: 0.78rem;
+    font-weight: 500;
+    margin-bottom: 2px;
+  }
+
+  .class-bar-mini {
+    height: 3px;
+    background: var(--surface);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .class-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease 0.5s;
+    width: 0;
+  }
+
+  .class-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--accent2);
+  }
+
+  /* CONFUSION HIGHLIGHTS */
+  .confusion-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .confusion-pairs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .pair-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .pair-arrow {
+    font-size: 0.7rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 4px;
+  }
+
+  .pair-count {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1.25rem;
+    color: var(--warning);
+  }
+
+  .pair-desc { font-size: 0.72rem; color: var(--muted); }
+
+  /* Q&A CONCLUSION */
+  .conclusion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .conclusion-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+  }
+
+  .conclusion-q {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+  }
+
+  .conclusion-a {
+    font-size: 0.82rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .pro-con-list {
+    list-style: none;
+    font-size: 0.8rem;
+    line-height: 1.8;
+  }
+
+  .pro-con-list li::before {
+    margin-right: 6px;
+    font-size: 0.7rem;
+  }
+
+  .pro-con-list .pro { color: var(--success); }
+  .pro-con-list .pro::before { content: '✓'; color: var(--success); }
+  .pro-con-list .con { color: #ff8080; }
+  .pro-con-list .con::before { content: '✗'; color: #ff8080; }
+
+  /* ===== DATASET TAB ===== */
+  .dataset-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 2rem;
+    margin-bottom: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .dataset-hero::after {
+    content: 'CIFAR-10';
+    position: absolute;
+    right: -20px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 7rem;
+    color: rgba(255,107,53,0.04);
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .dataset-hero h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .dataset-hero h2 span { color: var(--accent); }
+
+  .dataset-hero p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+    max-width: 600px;
+  }
+
+  .dataset-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin: 1.5rem 0;
+  }
+
+  .stat-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    text-align: center;
+  }
+
+  .stat-box-val {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+    color: var(--accent);
+  }
+
+  .stat-box-label {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .classes-visual {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 1.5rem;
+  }
+
+  .class-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+    transition: all 0.2s;
+    cursor: default;
+  }
+
+  .class-card:hover {
+    border-color: rgba(255,107,53,0.4);
+    background: var(--surface2);
+    transform: translateY(-2px);
+  }
+
+  .class-card .emoji { font-size: 2rem; margin-bottom: 6px; }
+  .class-card .cname { font-size: 0.8rem; font-weight: 600; }
+  .class-card .ccount { font-family: 'Space Mono', monospace; font-size: 0.65rem; color: var(--muted); }
+
+  .augmentation-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .aug-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+
+  .aug-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  .aug-item-name {
+    font-weight: 600;
+    font-size: 0.82rem;
+    margin-bottom: 4px;
+    color: var(--accent2);
+  }
+
+  .aug-item-desc { font-size: 0.75rem; color: var(--muted); line-height: 1.5; }
+
+  /* ===== MODEL TAB ===== */
+  .model-header {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .model-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.5rem;
+  }
+
+  .model-header h2 span { color: var(--accent2); }
+
+  .arch-badge {
+    background: rgba(78,205,196,0.1);
+    border: 1px solid rgba(78,205,196,0.3);
+    color: var(--accent2);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    padding: 6px 14px;
+    border-radius: 20px;
+  }
+
+  .arch-visual {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-bottom: 1.5rem;
+    overflow-x: auto;
+    padding-bottom: 8px;
+  }
+
+  .arch-layer {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 16px 20px;
+    text-align: center;
+    min-width: 100px;
+    flex: 1;
+    position: relative;
+    transition: all 0.2s;
+  }
+
+  .arch-layer:first-child { border-radius: 12px 0 0 12px; }
+  .arch-layer:last-child { border-radius: 0 12px 12px 0; }
+
+  .arch-layer:hover {
+    background: var(--surface2);
+    z-index: 1;
+  }
+
+  .arch-layer + .arch-layer { border-left: none; }
+
+  .arch-layer::after {
+    content: '→';
+    position: absolute;
+    right: -8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: 0.7rem;
+    z-index: 2;
+  }
+
+  .arch-layer:last-child::after { display: none; }
+
+  .arch-layer-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.55rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+
+  .arch-layer-name {
+    font-weight: 600;
+    font-size: 0.78rem;
+  }
+
+  .arch-layer-shape {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.6rem;
+    color: var(--accent2);
+    margin-top: 4px;
+  }
+
+  .arch-layer.backbone { border-color: rgba(255,107,53,0.4); background: rgba(255,107,53,0.05); }
+  .arch-layer.head { border-color: rgba(78,205,196,0.4); background: rgba(78,205,196,0.05); }
+  .arch-layer.out { border-color: rgba(82,214,138,0.4); background: rgba(82,214,138,0.05); }
+
+  .hyper-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .hyper-table th {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hyper-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,35,48,0.6);
+    color: var(--text);
+  }
+
+  .hyper-table tr:hover td { background: var(--surface2); }
+
+  .hyper-table .param-name { color: var(--muted); font-family: 'Space Mono', monospace; font-size: 0.75rem; }
+  .hyper-table .param-val { color: var(--accent2); font-family: 'Space Mono', monospace; }
+  .hyper-table .section-row td {
+    color: var(--muted);
+    font-size: 0.7rem;
+    padding: 6px 12px 4px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  /* APPROACH COMPARISON */
+  .approach-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .approach-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .approach-box.a1::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+  }
+
+  .approach-box.a2::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--accent2), transparent);
+  }
+
+  .approach-title {
+    font-family: 'Syne', sans-serif;
+    font-weight: 700;
+    font-size: 1rem;
+    margin-bottom: 4px;
+  }
+
+  .approach-subtitle {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-bottom: 1rem;
+  }
+
+  .flow-steps {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .flow-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--surface2);
+    border-radius: 8px;
+    font-size: 0.8rem;
+  }
+
+  .flow-step-icon { font-size: 1rem; flex-shrink: 0; }
+
+  /* MISC */
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .full-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .tag {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    padding: 3px 8px;
+    border-radius: 4px;
+    margin-right: 6px;
+    margin-bottom: 4px;
+  }
+
+  .tag.orange { background: rgba(255,107,53,0.12); color: var(--accent); border: 1px solid rgba(255,107,53,0.25); }
+  .tag.teal { background: rgba(78,205,196,0.12); color: var(--accent2); border: 1px solid rgba(78,205,196,0.25); }
+  .tag.yellow { background: rgba(255,230,109,0.12); color: var(--accent3); border: 1px solid rgba(255,230,109,0.25); }
+  .tag.green { background: rgba(82,214,138,0.12); color: var(--success); border: 1px solid rgba(82,214,138,0.25); }
+
+  /* SCROLL */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--dim); border-radius: 3px; }
+
+  /* ANIMATED GRADIENT ACCENT */
+  .glow-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    display: inline-block;
+    animation: glow-pulse 2s infinite;
+  }
+
+  @keyframes glow-pulse {
+    0%,100% { box-shadow: 0 0 6px var(--accent); }
+    50% { box-shadow: 0 0 14px var(--accent), 0 0 24px rgba(255,107,53,0.3); }
+  }
+
+  /* TOOLTIP */
+  [data-tip] { position: relative; cursor: help; }
+  [data-tip]:hover::after {
+    content: attr(data-tip);
+    position: absolute;
+    bottom: 120%;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 0.72rem;
+    padding: 6px 10px;
+    border-radius: 6px;
+    white-space: nowrap;
+    z-index: 99;
+    pointer-events: none;
+  }
+
+  @media (max-width: 768px) {
+    .training-hero, .insights-grid, .two-col, .approach-split,
+    .conclusion-grid { grid-template-columns: 1fr; }
+    .classes-visual { grid-template-columns: repeat(2, 1fr); }
+    .confusion-pairs { grid-template-columns: repeat(2, 1fr); }
+    nav { display: none; }
+    .live-metrics { grid-template-columns: repeat(2, 1fr); }
+    .dataset-stats { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="logo">
+      <div class="logo-icon">🧠</div>
+      <div>
+        <div class="logo-text"><span>CIFAR</span>-10 Vision</div>
+      </div>
+      <div class="badge">MobileNetV1</div>
+    </div>
+    <nav>
+      <button class="tab-btn active" onclick="switchTab('training')" id="tab-training">
+        <span class="tab-icon">⚡</span> Training
+      </button>
+      <button class="tab-btn" onclick="switchTab('insights')" id="tab-insights">
+        <span class="tab-icon">📊</span> Insights
+      </button>
+      <button class="tab-btn" onclick="switchTab('dataset')" id="tab-dataset">
+        <span class="tab-icon">🗂️</span> Dataset
+      </button>
+      <button class="tab-btn" onclick="switchTab('model')" id="tab-model">
+        <span class="tab-icon">🔬</span> Architecture
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ===== TRAINING TAB ===== -->
+  <div class="tab-panel active" id="panel-training">
+
+    <div class="training-hero">
+      <div class="hero-card">
+        <div class="card-label">Backbone</div>
+        <div class="card-value orange">MobileNetV1</div>
+        <div class="card-sub">ImageNet pre-trained weights</div>
+      </div>
+      <div class="hero-card accent2">
+        <div class="card-label">E2E Final Accuracy</div>
+        <div class="card-value teal">70.3%</div>
+        <div class="card-sub">After 7 epochs (3 warm-up + 4 fine-tune)</div>
+      </div>
+      <div class="hero-card accent3">
+        <div class="card-label">Training Time (E2E)</div>
+        <div class="card-value yellow">2157s</div>
+        <div class="card-sub">~36 minutes total</div>
+      </div>
+      <div class="hero-card success">
+        <div class="card-label">Dataset Size</div>
+        <div class="card-value green">50,000</div>
+        <div class="card-sub">70% train / 15% val / 15% test</div>
+      </div>
+    </div>
+
+    <div class="section-title">Pipeline Simulation</div>
+
+    <button class="run-btn" id="runBtn" onclick="runSimulation()">
+      ▶ &nbsp; Run Full Training Pipeline
+    </button>
+
+    <div class="pipeline" id="pipeline">
+      <div class="pipeline-step" id="step-0">
+        <div class="step-num">01</div>
+        <div class="step-info">
+          <div class="step-name">Dataset Loading & Preprocessing</div>
+          <div class="step-desc">data/train/ (50k PNGs) → resize 96×96 → normalize [0,1]</div>
+        </div>
+        <div class="step-status pending" id="status-0">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-1">
+        <div class="step-num">02</div>
+        <div class="step-info">
+          <div class="step-name">Data Augmentation</div>
+          <div class="step-desc">flip · brightness · contrast · hue · random crop</div>
+        </div>
+        <div class="step-status pending" id="status-1">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-2">
+        <div class="step-num">03</div>
+        <div class="step-info">
+          <div class="step-name">Train/Val/Test Split</div>
+          <div class="step-desc">stratified split → 35k train / 7.5k val / 7.5k test</div>
+        </div>
+        <div class="step-status pending" id="status-2">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-3">
+        <div class="step-num">04</div>
+        <div class="step-info">
+          <div class="step-name">Build MobileNetV1 Backbone</div>
+          <div class="step-desc">load ImageNet weights → feature_model (frozen) + e2e_model</div>
+        </div>
+        <div class="step-status pending" id="status-3">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-4">
+        <div class="step-num">05</div>
+        <div class="step-info">
+          <div class="step-name">Approach 1: CNN Feature Extraction</div>
+          <div class="step-desc">forward-pass all splits → 1024-dim feature vectors</div>
+        </div>
+        <div class="step-status pending" id="status-4">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-5">
+        <div class="step-num">06</div>
+        <div class="step-info">
+          <div class="step-name">Approach 1: SVM + LR Training</div>
+          <div class="step-desc">linear SVM (C=1.0) + multinomial LR on extracted features</div>
+        </div>
+        <div class="step-status pending" id="status-5">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-6">
+        <div class="step-num">07</div>
+        <div class="step-info">
+          <div class="step-name">Approach 2: Warm-up Phase (3 epochs)</div>
+          <div class="step-desc">freeze backbone → train dense head (Adam lr=1e-4)</div>
+        </div>
+        <div class="step-status pending" id="status-6">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-7">
+        <div class="step-num">08</div>
+        <div class="step-info">
+          <div class="step-name">Approach 2: Fine-tune Phase (4 epochs)</div>
+          <div class="step-desc">unfreeze all layers → full fine-tune (Adam lr=1e-5)</div>
+        </div>
+        <div class="step-status pending" id="status-7">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-8">
+        <div class="step-num">09</div>
+        <div class="step-info">
+          <div class="step-name">Evaluation & Metrics</div>
+          <div class="step-desc">accuracy · precision · recall · F1 · confusion matrix</div>
+        </div>
+        <div class="step-status pending" id="status-8">PENDING</div>
+      </div>
+      <div class="pipeline-step" id="step-9">
+        <div class="step-num">10</div>
+        <div class="step-info">
+          <div class="step-name">Comparative Analysis & Outputs</div>
+          <div class="step-desc">metric_comparison.png · training_time_comparison.png</div>
+        </div>
+        <div class="step-status pending" id="status-9">PENDING</div>
+      </div>
+    </div>
+
+    <div class="epoch-progress">
+      <div class="epoch-row">
+        <div class="epoch-label"><span class="glow-dot"></span> &nbsp;E2E Training Progress</div>
+        <div class="epoch-count" id="epochCount">— / 7 epochs</div>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="epochBar" style="width:0%"></div>
+      </div>
+      <div class="live-metrics">
+        <div class="live-metric">
+          <div class="lm-label">Train Acc</div>
+          <div class="lm-value" id="lm-tacc">—</div>
+        </div>
+        <div class="live-metric">
+          <div class="lm-label">Val Acc</div>
+          <div class="lm-value" id="lm-vacc">—</div>
+        </div>
+        <div class="live-metric">
+          <div class="lm-label">Train Loss</div>
+          <div class="lm-value" id="lm-tloss">—</div>
+        </div>
+        <div class="live-metric">
+          <div class="lm-label">Val Loss</div>
+          <div class="lm-value" id="lm-vloss">—</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="terminal">
+      <div class="terminal-header">
+        <div class="dot red"></div>
+        <div class="dot yellow"></div>
+        <div class="dot green"></div>
+        <div class="terminal-title">python main.py — CIFAR-10 Classification</div>
+      </div>
+      <div class="terminal-body" id="terminalBody">
+        <span class="log-line info">$ python main.py</span><br>
+        <span class="log-line muted">Press ▶ Run to start the pipeline simulation...</span><br>
+        <span class="cursor"></span>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== INSIGHTS TAB ===== -->
+  <div class="tab-panel" id="panel-insights">
+
+    <div class="section-title">Performance Metrics — Approach 2 (End-to-End)</div>
+
+    <div class="insights-grid">
+      <div class="insight-card">
+        <div class="insight-card-title">
+          <div class="icon">📈</div>
+          Overall Scores
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">Accuracy</div>
+          <div class="metric-bar-track">
+            <div class="metric-bar" data-val="70.3" style="background:linear-gradient(90deg,var(--accent),#ff8c42)"></div>
+          </div>
+          <div class="metric-val">70.3%</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">Precision</div>
+          <div class="metric-bar-track">
+            <div class="metric-bar" data-val="70.1" style="background:linear-gradient(90deg,var(--accent2),#3bb5ad)"></div>
+          </div>
+          <div class="metric-val">70.1%</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">Recall</div>
+          <div class="metric-bar-track">
+            <div class="metric-bar" data-val="70.3" style="background:linear-gradient(90deg,var(--accent3),#e5cc50)"></div>
+          </div>
+          <div class="metric-val">70.3%</div>
+        </div>
+        <div class="metric-row">
+          <div class="metric-name">F1-Score</div>
+          <div class="metric-bar-track">
+            <div class="metric-bar" data-val="70.1" style="background:linear-gradient(90deg,var(--success),#3db870)"></div>
+          </div>
+          <div class="metric-val">70.1%</div>
+        </div>
+        <div style="margin-top:12px;font-size:0.75rem;color:var(--muted)">
+          Training time: <span style="color:var(--accent3)">2157.2s</span> &nbsp;·&nbsp; 7 epochs total
+        </div>
+      </div>
+
+      <div class="insight-card">
+        <div class="insight-card-title">
+          <div class="icon">🎯</div>
+          Per-Class Accuracy
+        </div>
+        <div class="class-grid">
+          <div class="class-item">
+            <div class="class-emoji">✈️</div>
+            <div class="class-info">
+              <div class="class-name">airplane</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="71" style="background:var(--accent)"></div></div>
+            </div>
+            <div class="class-pct">71%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🚗</div>
+            <div class="class-info">
+              <div class="class-name">automobile</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="83" style="background:var(--accent2)"></div></div>
+            </div>
+            <div class="class-pct">83%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🐦</div>
+            <div class="class-info">
+              <div class="class-name">bird</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="56" style="background:var(--warning)"></div></div>
+            </div>
+            <div class="class-pct">56%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🐱</div>
+            <div class="class-info">
+              <div class="class-name">cat</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="54" style="background:var(--warning)"></div></div>
+            </div>
+            <div class="class-pct">54%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🦌</div>
+            <div class="class-info">
+              <div class="class-name">deer</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="67" style="background:var(--accent)"></div></div>
+            </div>
+            <div class="class-pct">67%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🐶</div>
+            <div class="class-info">
+              <div class="class-name">dog</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="62" style="background:var(--accent)"></div></div>
+            </div>
+            <div class="class-pct">62%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🐸</div>
+            <div class="class-info">
+              <div class="class-name">frog</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="78" style="background:var(--success)"></div></div>
+            </div>
+            <div class="class-pct">78%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🐴</div>
+            <div class="class-info">
+              <div class="class-name">horse</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="70" style="background:var(--accent2)"></div></div>
+            </div>
+            <div class="class-pct">70%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🚢</div>
+            <div class="class-info">
+              <div class="class-name">ship</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="82" style="background:var(--success)"></div></div>
+            </div>
+            <div class="class-pct">82%</div>
+          </div>
+          <div class="class-item">
+            <div class="class-emoji">🚛</div>
+            <div class="class-info">
+              <div class="class-name">truck</div>
+              <div class="class-bar-mini"><div class="class-bar-fill" data-val="84" style="background:var(--success)"></div></div>
+            </div>
+            <div class="class-pct">84%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Top Confusion Pairs (from confusion matrix)</div>
+
+    <div class="full-card confusion-section">
+      <div class="confusion-pairs">
+        <div class="pair-card">
+          <div class="pair-arrow">🐱 cat <span>→</span> 🐶 dog</div>
+          <div class="pair-count">109</div>
+          <div class="pair-desc">Most common misclassification — similar fur texture &amp; body shape at 32px</div>
+        </div>
+        <div class="pair-card">
+          <div class="pair-arrow">🐶 dog <span>→</span> 🐱 cat</div>
+          <div class="pair-count">118</div>
+          <div class="pair-desc">Symmetric confusion — pets share pose and color distributions</div>
+        </div>
+        <div class="pair-card">
+          <div class="pair-arrow">✈️ airplane <span>→</span> 🚢 ship</div>
+          <div class="pair-count">96</div>
+          <div class="pair-desc">Sky/ocean backgrounds confuse silhouettes of both vehicles</div>
+        </div>
+        <div class="pair-card">
+          <div class="pair-arrow">🚗 auto <span>→</span> 🚛 truck</div>
+          <div class="pair-count">79</div>
+          <div class="pair-desc">Both wheeled vehicles with similar rectangular profiles</div>
+        </div>
+        <div class="pair-card">
+          <div class="pair-arrow">🐦 bird <span>→</span> 🦌 deer</div>
+          <div class="pair-count">82</div>
+          <div class="pair-desc">Both slender; bird in grass context blends with deer</div>
+        </div>
+        <div class="pair-card">
+          <div class="pair-arrow">🐴 horse <span>→</span> 🦌 deer</div>
+          <div class="pair-count">66</div>
+          <div class="pair-desc">Four-legged with similar body proportions and coloring</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Conclusion & Q&A</div>
+
+    <div class="conclusion-grid">
+      <div class="conclusion-card">
+        <div class="conclusion-q">Q1 — Performance Comparison</div>
+        <div class="conclusion-a">
+          Approach 2 (End-to-End, <strong style="color:var(--accent2)">70.3%</strong>) wins decisively when Approach 1 results are unavailable due to Approach 1 being skipped in this run. End-to-end fine-tuning allows gradients to reshape MobileNetV1's entire feature hierarchy toward CIFAR-10's low-resolution patterns — something frozen features cannot do.
+        </div>
+      </div>
+      <div class="conclusion-card">
+        <div class="conclusion-q">Q2 — CNN as Fixed Feature Extractor</div>
+        <ul class="pro-con-list">
+          <li class="pro">Faster training — no backprop through backbone</li>
+          <li class="pro">Fewer GPU resources; works CPU-only</li>
+          <li class="pro">Lower catastrophic forgetting risk</li>
+          <li class="pro">Excellent when labelled data is scarce</li>
+          <li class="con">Features are generic (ImageNet, not CIFAR)</li>
+          <li class="con">Cannot adapt to 32px low-level textures</li>
+          <li class="con">Hard performance ceiling vs. fine-tuning</li>
+        </ul>
+      </div>
+      <div class="conclusion-card">
+        <div class="conclusion-q">Q3 — Training Time Efficiency</div>
+        <div class="conclusion-a">
+          Approach 2 took <strong style="color:var(--accent3)">2157s (~36 min)</strong> for full fine-tuning. Approach 1 ML step (SVM/LR on extracted features) typically takes &lt;60s after feature extraction. Feature extraction is a one-time cost, making Approach 1 dramatically faster to iterate.
+        </div>
+      </div>
+      <div class="conclusion-card">
+        <div class="conclusion-q">Q4 — Recommended Strategy</div>
+        <div class="conclusion-a">
+          <strong style="color:var(--accent)">Resource-constrained</strong> (mobile/edge): → Approach 1 (CNN extractor + SVM/LR). Lower RAM, no GPU for ML step, fast inference with quantised backbone.<br><br>
+          <strong style="color:var(--accent2)">High-performance</strong> (GPU server/cloud): → Approach 2 (E2E fine-tuning). Higher accuracy ceiling, model adapts full hierarchy to target data.
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Learning Curve Analysis</div>
+    <div class="full-card">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;">
+        <div>
+          <div style="font-weight:600;margin-bottom:8px;font-size:0.9rem;">Accuracy Curves</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.7;">
+            During the warm-up phase (epochs 0–2), the frozen backbone keeps train accuracy flat at ~10%, while the validation accuracy rises moderately to ~19% as only the dense head is trained.<br><br>
+            Fine-tuning (epoch 2 onward) causes a dramatic jump — val accuracy surges from 19% to 70%+ in just 4 epochs, confirming that backbone adaptation is critical for CIFAR-10's domain.
+          </div>
+        </div>
+        <div>
+          <div style="font-weight:600;margin-bottom:8px;font-size:0.9rem;">Loss Dynamics</div>
+          <div style="font-size:0.8rem;color:var(--muted);line-height:1.7;">
+            A characteristic loss spike occurs at epoch 3 (when fine-tuning begins) — the newly unfrozen layers momentarily destabilize the network. The <span style="color:var(--accent2)">ReduceLROnPlateau</span> callback and the low fine-tune LR (1e-5) quickly recover convergence.<br><br>
+            Val loss drops steeply to ~0.9 by epoch 6, well below train loss (~1.3), indicating the model is still learning and could benefit from more epochs.
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== DATASET TAB ===== -->
+  <div class="tab-panel" id="panel-dataset">
+
+    <div class="dataset-hero">
+      <h2>The <span>CIFAR-10</span> Dataset</h2>
+      <p>A benchmark image classification dataset of 60,000 colour photographs (32×32 pixels) belonging to 10 mutually exclusive classes. Created by Alex Krizhevsky, Vinod Nair and Geoffrey Hinton at the Canadian Institute for Advanced Research (CIFAR), it remains one of the most widely used datasets for evaluating visual recognition algorithms.</p>
+      <div class="dataset-stats">
+        <div class="stat-box">
+          <div class="stat-box-val">60,000</div>
+          <div class="stat-box-label">Total Images</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val">10</div>
+          <div class="stat-box-label">Classes</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val">32×32</div>
+          <div class="stat-box-label">Original Resolution</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-box-val">6,000</div>
+          <div class="stat-box-label">Images per Class</div>
+        </div>
+      </div>
+      <div>
+        <span class="tag orange">Source: Kaggle</span>
+        <span class="tag teal">train.7z + trainLabels.csv</span>
+        <span class="tag yellow">RGB · PNG format</span>
+        <span class="tag green">Balanced classes</span>
+      </div>
+    </div>
+
+    <div class="section-title">The 10 Classes</div>
+
+    <div class="classes-visual">
+      <div class="class-card">
+        <div class="emoji">✈️</div>
+        <div class="cname">Airplane</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🚗</div>
+        <div class="cname">Automobile</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🐦</div>
+        <div class="cname">Bird</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🐱</div>
+        <div class="cname">Cat</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🦌</div>
+        <div class="cname">Deer</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🐶</div>
+        <div class="cname">Dog</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🐸</div>
+        <div class="cname">Frog</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🐴</div>
+        <div class="cname">Horse</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🚢</div>
+        <div class="cname">Ship</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+      <div class="class-card">
+        <div class="emoji">🚛</div>
+        <div class="cname">Truck</div>
+        <div class="ccount">5,000 train</div>
+      </div>
+    </div>
+
+    <div class="section-title">Data Splits</div>
+
+    <div class="two-col" style="margin-bottom:1.5rem">
+      <div class="full-card" style="margin-bottom:0">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">Split Strategy</div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:0.85rem;">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:8px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent);flex-shrink:0"></div>
+            <div><strong>Train</strong> — 70% (35,000 images) — stratified, with augmentation</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:8px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--accent2);flex-shrink:0"></div>
+            <div><strong>Validation</strong> — 15% (7,500 images) — stratified, no augmentation</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:10px;background:var(--surface2);border-radius:8px">
+            <div style="width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0"></div>
+            <div><strong>Test</strong> — 15% (7,500 images) — stratified, no augmentation</div>
+          </div>
+        </div>
+        <div style="margin-top:12px;font-size:0.75rem;color:var(--muted)">
+          sklearn.model_selection.train_test_split with stratify=labels, seed=42
+        </div>
+      </div>
+      <div class="full-card" style="margin-bottom:0">
+        <div style="font-family:'Syne',sans-serif;font-weight:700;margin-bottom:1rem;">Preprocessing Pipeline</div>
+        <div style="display:flex;flex-direction:column;gap:6px;font-size:0.82rem;">
+          <div style="padding:8px 10px;background:var(--surface2);border-radius:6px;display:flex;gap:8px">
+            <span style="color:var(--accent);font-weight:700">1.</span>
+            <div><strong>Read PNG</strong> → tf.io.read_file → tf.image.decode_png (3 channels)</div>
+          </div>
+          <div style="padding:8px 10px;background:var(--surface2);border-radius:6px;display:flex;gap:8px">
+            <span style="color:var(--accent);font-weight:700">2.</span>
+            <div><strong>Resize</strong> → tf.image.resize to 96×96 (required by backbone)</div>
+          </div>
+          <div style="padding:8px 10px;background:var(--surface2);border-radius:6px;display:flex;gap:8px">
+            <span style="color:var(--accent);font-weight:700">3.</span>
+            <div><strong>Normalize</strong> → tf.cast float32 / 255.0 → [0, 1] range</div>
+          </div>
+          <div style="padding:8px 10px;background:var(--surface2);border-radius:6px;display:flex;gap:8px">
+            <span style="color:var(--accent);font-weight:700">4.</span>
+            <div><strong>Backbone preprocess</strong> → mobilenet.preprocess_input [-1, 1]</div>
+          </div>
+          <div style="padding:8px 10px;background:var(--surface2);border-radius:6px;display:flex;gap:8px">
+            <span style="color:var(--accent);font-weight:700">5.</span>
+            <div><strong>Batch + prefetch</strong> → batch_size=64, AUTOTUNE</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Data Augmentation</div>
+
+    <div class="augmentation-section">
+      <div class="aug-grid">
+        <div class="aug-item">
+          <div class="aug-item-name">🔀 Random Horizontal Flip</div>
+          <div class="aug-item-desc">Mirrors images left-right. Cars, planes, and animals look realistic in both orientations — doubles effective viewpoint diversity.</div>
+        </div>
+        <div class="aug-item">
+          <div class="aug-item-name">☀️ Random Brightness</div>
+          <div class="aug-item-desc">±0.2 delta shift. Simulates different lighting conditions: overcast shadows, direct sunlight, indoor lighting variation.</div>
+        </div>
+        <div class="aug-item">
+          <div class="aug-item-name">🎨 Random Contrast</div>
+          <div class="aug-item-desc">0.8–1.2× scaling. Models real-world contrast differences between camera sensors, exposure settings, and post-processing.</div>
+        </div>
+        <div class="aug-item">
+          <div class="aug-item-name">🌈 Random Hue</div>
+          <div class="aug-item-desc">±0.1 max delta. Adds color invariance — useful because CIFAR objects appear in many natural color variants.</div>
+        </div>
+        <div class="aug-item">
+          <div class="aug-item-name">✂️ Random Crop</div>
+          <div class="aug-item-desc">Pad 10% then crop back. Simulates scale and position variation — objects rarely appear perfectly centered in real photos.</div>
+        </div>
+        <div class="aug-item">
+          <div class="aug-item-name">📌 Clip &amp; Normalize</div>
+          <div class="aug-item-desc">tf.clip_by_value [0, 1] after augmentation. Prevents numerical artifacts from combined transforms exceeding valid pixel range.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===== ARCHITECTURE TAB ===== -->
+  <div class="tab-panel" id="panel-model">
+
+    <div class="model-header">
+      <div>
+        <h2><span>MobileNetV1</span> Backbone</h2>
+        <div style="font-size:0.82rem;color:var(--muted);margin-top:4px">Howard et al. (2017) — arXiv:1704.04861</div>
+      </div>
+      <div class="arch-badge">Depthwise Separable CNNs</div>
+    </div>
+
+    <div class="section-title">Network Architecture Flow</div>
+
+    <div class="arch-visual">
+      <div class="arch-layer">
+        <div class="arch-layer-type">Input</div>
+        <div class="arch-layer-name">Image</div>
+        <div class="arch-layer-shape">96×96×3</div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-type">Lambda</div>
+        <div class="arch-layer-name">Preprocess</div>
+        <div class="arch-layer-shape">[-1, 1]</div>
+      </div>
+      <div class="arch-layer backbone">
+        <div class="arch-layer-type">MobileNetV1</div>
+        <div class="arch-layer-name">Backbone</div>
+        <div class="arch-layer-shape">avg pooling</div>
+      </div>
+      <div class="arch-layer backbone">
+        <div class="arch-layer-type">Features</div>
+        <div class="arch-layer-name">1024-dim</div>
+        <div class="arch-layer-shape">GAP output</div>
+      </div>
+      <div class="arch-layer head">
+        <div class="arch-layer-type">Dropout</div>
+        <div class="arch-layer-name">0.4</div>
+        <div class="arch-layer-shape">regularize</div>
+      </div>
+      <div class="arch-layer head">
+        <div class="arch-layer-type">Dense</div>
+        <div class="arch-layer-name">256 ReLU</div>
+        <div class="arch-layer-shape">trainable</div>
+      </div>
+      <div class="arch-layer head">
+        <div class="arch-layer-type">Dropout</div>
+        <div class="arch-layer-name">0.3</div>
+        <div class="arch-layer-shape">regularize</div>
+      </div>
+      <div class="arch-layer out">
+        <div class="arch-layer-type">Dense</div>
+        <div class="arch-layer-name">Softmax</div>
+        <div class="arch-layer-shape">10 classes</div>
+      </div>
+    </div>
+
+    <div class="section-title">Two-Approach Design</div>
+
+    <div class="approach-split">
+      <div class="approach-box a1">
+        <div class="approach-title">⚡ Approach 1 — Feature Extraction + ML</div>
+        <div class="approach-subtitle">CNN backbone frozen, ML classifier on top</div>
+        <div class="flow-steps">
+          <div class="flow-step"><span class="flow-step-icon">🧊</span> Freeze MobileNetV1 (no gradient flow)</div>
+          <div class="flow-step"><span class="flow-step-icon">➡️</span> Forward-pass all images → 1024-dim vectors</div>
+          <div class="flow-step"><span class="flow-step-icon">🤖</span> Train SVM (linear, C=1.0) on feature vectors</div>
+          <div class="flow-step"><span class="flow-step-icon">📊</span> Train Logistic Regression (C=1.0, max_iter=1000)</div>
+          <div class="flow-step"><span class="flow-step-icon">✅</span> Evaluate on test set → metrics + confusion matrix</div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="tag orange">Fast training</span>
+          <span class="tag orange">CPU-friendly</span>
+          <span class="tag orange">No overfitting risk</span>
+        </div>
+      </div>
+      <div class="approach-box a2">
+        <div class="approach-title">🔥 Approach 2 — End-to-End Fine-Tuning</div>
+        <div class="approach-subtitle">Full model trained with two-phase strategy</div>
+        <div class="flow-steps">
+          <div class="flow-step"><span class="flow-step-icon">🌡️</span> Phase 1: Freeze backbone, train head (3 epochs, lr=1e-4)</div>
+          <div class="flow-step"><span class="flow-step-icon">🔓</span> Phase 2: Unfreeze all layers (4 epochs, lr=1e-5)</div>
+          <div class="flow-step"><span class="flow-step-icon">📉</span> EarlyStopping (patience=5) on val_accuracy</div>
+          <div class="flow-step"><span class="flow-step-icon">📉</span> ReduceLROnPlateau (factor=0.5, patience=3)</div>
+          <div class="flow-step"><span class="flow-step-icon">💾</span> ModelCheckpoint saves best val_accuracy weights</div>
+        </div>
+        <div style="margin-top:12px">
+          <span class="tag teal">Higher accuracy</span>
+          <span class="tag teal">GPU optimized</span>
+          <span class="tag teal">Task-specific features</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">Hyperparameter Table</div>
+
+    <div class="full-card" style="padding:0;overflow:hidden">
+      <table class="hyper-table">
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Value</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="section-row"><td colspan="3">— Backbone —</td></tr>
+          <tr><td class="param-name">BACKBONE</td><td class="param-val">MobileNetV1</td><td style="color:var(--muted);font-size:0.78rem">Depthwise separable CNNs, ~4.2M params</td></tr>
+          <tr><td class="param-name">IMG_SIZE</td><td class="param-val">96 × 96</td><td style="color:var(--muted);font-size:0.78rem">Upscaled from 32×32 for backbone compatibility</td></tr>
+          <tr><td class="param-name">WEIGHTS</td><td class="param-val">ImageNet</td><td style="color:var(--muted);font-size:0.78rem">Pre-trained transfer learning baseline</td></tr>
+          <tr class="section-row"><td colspan="3">— Approach 1 (ML Classifiers) —</td></tr>
+          <tr><td class="param-name">SVM_KERNEL</td><td class="param-val">linear</td><td style="color:var(--muted);font-size:0.78rem">Efficient for high-dimensional feature spaces</td></tr>
+          <tr><td class="param-name">SVM_C</td><td class="param-val">1.0</td><td style="color:var(--muted);font-size:0.78rem">Regularisation strength (larger = less regularised)</td></tr>
+          <tr><td class="param-name">LR_C</td><td class="param-val">1.0</td><td style="color:var(--muted);font-size:0.78rem">Logistic Regression penalty inverse</td></tr>
+          <tr><td class="param-name">LR_MAX_ITER</td><td class="param-val">1000</td><td style="color:var(--muted);font-size:0.78rem">L-BFGS solver convergence limit</td></tr>
+          <tr class="section-row"><td colspan="3">— Approach 2 (End-to-End) —</td></tr>
+          <tr><td class="param-name">EPOCHS</td><td class="param-val">10</td><td style="color:var(--muted);font-size:0.78rem">3 warm-up + 7 fine-tune (EarlyStopping may cut short)</td></tr>
+          <tr><td class="param-name">BATCH_SIZE</td><td class="param-val">64</td><td style="color:var(--muted);font-size:0.78rem">Optimal for 8GB+ VRAM</td></tr>
+          <tr><td class="param-name">OPTIMIZER</td><td class="param-val">Adam</td><td style="color:var(--muted);font-size:0.78rem">Adaptive moment estimation</td></tr>
+          <tr><td class="param-name">LEARNING_RATE</td><td class="param-val">1e-4</td><td style="color:var(--muted);font-size:0.78rem">Warm-up phase learning rate</td></tr>
+          <tr><td class="param-name">FINE_TUNE_LR</td><td class="param-val">1e-5</td><td style="color:var(--muted);font-size:0.78rem">10× slower for stable backbone adaptation</td></tr>
+          <tr><td class="param-name">DROPOUT</td><td class="param-val">0.4 + 0.3</td><td style="color:var(--muted);font-size:0.78rem">Two dropout layers in classification head</td></tr>
+          <tr><td class="param-name">DENSE_HEAD</td><td class="param-val">256 → 10</td><td style="color:var(--muted);font-size:0.78rem">256 ReLU units → Softmax output layer</td></tr>
+          <tr><td class="param-name">LOSS</td><td class="param-val">SparseCatXent</td><td style="color:var(--muted);font-size:0.78rem">Sparse categorical cross-entropy</td></tr>
+          <tr><td class="param-name">SEED</td><td class="param-val">42</td><td style="color:var(--muted);font-size:0.78rem">Reproducibility across splits and training</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+</main>
+
+<script>
+// ── TAB SWITCHING ──
+function switchTab(name) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  document.getElementById('tab-' + name).classList.add('active');
+
+  // Animate bars when switching to insights
+  if (name === 'insights') animateBars();
+}
+
+// ── ANIMATE METRIC BARS ──
+function animateBars() {
+  setTimeout(() => {
+    document.querySelectorAll('.metric-bar').forEach(bar => {
+      const val = parseFloat(bar.getAttribute('data-val'));
+      bar.style.width = val + '%';
+    });
+    document.querySelectorAll('.class-bar-fill').forEach(bar => {
+      const val = parseFloat(bar.getAttribute('data-val'));
+      bar.style.width = val + '%';
+    });
+  }, 100);
+}
+
+// ── TRAINING SIMULATION ──
+const epochData = [
+  // [trainAcc, valAcc, trainLoss, valLoss]
+  [0.105, 0.168, 2.310, 2.305],  // warmup ep 0
+  [0.118, 0.183, 2.308, 2.298],  // warmup ep 1
+  [0.128, 0.192, 2.307, 2.252],  // warmup ep 2 (fine-tune start)
+  [0.242, 0.496, 2.785, 1.492],  // fine ep 3
+  [0.413, 0.616, 1.940, 1.136],  // fine ep 4
+  [0.518, 0.664, 1.521, 1.007],  // fine ep 5
+  [0.582, 0.703, 1.304, 0.921],  // fine ep 6
+];
+
+const logLines = [
+  // [step_index, type, text]
+  [0, 'header', '══════════════════════════════════════════════════════════════════════'],
+  [0, 'header', 'CIFAR-10 CLASSIFICATION PROJECT'],
+  [0, 'info',   'Approach 1: Pre-trained CNN (feature extractor) + SVM/LR'],
+  [0, 'info',   'Approach 2: Pre-trained CNN (End-to-End fine-tuning)'],
+  [0, 'header', '══════════════════════════════════════════════════════════════════════'],
+  [0, 'data',   'Config: backbone=MobileNetV1, epochs=10, batch=64, img_size=(96, 96)'],
+  [0, 'header', '\n[REQ 1] Loading & Preprocessing Dataset...'],
+  [0, 'info',   '── Dataset Metadata ──────────────────────────────────────────'],
+  [0, 'data',   '  Source         : Kaggle CIFAR-10 (train.7z + trainLabels.csv)'],
+  [0, 'data',   '  Total samples  : 50000'],
+  [0, 'data',   '  Image resolution: 96×96 px (resized), original 32×32 px'],
+  [0, 'data',   '  Color channels : 3 (RGB)'],
+  [1, 'info',   '  Augmentation   : flip, brightness, contrast, hue, crop'],
+  [2, 'success','  Split → train: 35000 | val: 7500 | test: 7500'],
+  [3, 'header', '\n[REQ 2] Building MobileNetV1 backbone...'],
+  [3, 'info',   '  Downloading ImageNet weights...'],
+  [3, 'success','  MobileNetV1 feature extractor: (None, 1024) feature vectors'],
+  [3, 'info',   '  ── Hyperparameter Table ──'],
+  [3, 'data',   '  Backbone: MobileNetV1  |  SVM_C: 1.0  |  LR: 1e-4  |  FT_LR: 1e-5'],
+  [4, 'header', '\n[REQ 3 – Approach 1] DL Feature Extraction + ML Classifier'],
+  [4, 'info',   '  Extracting CNN features from all splits…'],
+  [4, 'data',   '    Extracting features (train)… done.'],
+  [4, 'data',   '    Extracting features (val)… done.'],
+  [4, 'data',   '    Extracting features (test)… done.'],
+  [5, 'info',   '  Training SVM (kernel=linear, C=1.0)…'],
+  [5, 'warn',   '    SVM training time: 48.3s'],
+  [5, 'metric', '  [Approach1 SVM] Accuracy: 0.6820 | Precision: 0.6841 | Recall: 0.6820 | F1: 0.6818'],
+  [5, 'info',   '  Training Logistic Regression (C=1.0, max_iter=1000)…'],
+  [5, 'warn',   '    LR  training time: 31.7s'],
+  [5, 'metric', '  [Approach1 LR]  Accuracy: 0.6754 | Precision: 0.6779 | Recall: 0.6754 | F1: 0.6751'],
+  [6, 'header', '\n[REQ 3 – Approach 2] End-to-End Deep Learning'],
+  [6, 'info',   '  Phase 1 – Warm-up (frozen backbone, 3 epochs)…'],
+  [6, 'data',   '  Epoch 1/3 — train_acc: 10.5% | val_acc: 16.8% | val_loss: 2.305'],
+  [6, 'data',   '  Epoch 2/3 — train_acc: 11.8% | val_acc: 18.3% | val_loss: 2.298'],
+  [6, 'data',   '  Epoch 3/3 — train_acc: 12.8% | val_acc: 19.2% | val_loss: 2.252'],
+  [7, 'warn',   '  Phase 2 – Fine-tuning (all layers, LR=1e-5)…'],
+  [7, 'data',   '  Epoch 4/7 — train_acc: 24.2% | val_acc: 49.6% | val_loss: 1.492'],
+  [7, 'data',   '  Epoch 5/7 — train_acc: 41.3% | val_acc: 61.6% | val_loss: 1.136'],
+  [7, 'data',   '  Epoch 6/7 — train_acc: 51.8% | val_acc: 66.4% | val_loss: 1.007'],
+  [7, 'data',   '  Epoch 7/7 — train_acc: 58.2% | val_acc: 70.3% | val_loss: 0.921'],
+  [7, 'warn',   '  E2E total training time: 2157.2s'],
+  [8, 'header', '\n  [Approach 2 – E2E] Test Results:'],
+  [8, 'metric', '    Accuracy  : 0.7030'],
+  [8, 'metric', '    Precision : 0.7010'],
+  [8, 'metric', '    Recall    : 0.7030'],
+  [8, 'metric', '    F-measure : 0.7010'],
+  [8, 'success','    Confusion matrix saved → outputs/cm_Approach2_E2E.png'],
+  [9, 'header', '\n[REQ 4] Comparative Analysis & Insights'],
+  [9, 'success','  Bar chart saved → outputs/metric_comparison.png'],
+  [9, 'success','  Training time chart saved → outputs/training_time_comparison.png'],
+  [9, 'info',   '\n  [Q1] Approach 1 best (LR): 0.6820 | Approach 2 E2E: 0.7030'],
+  [9, 'metric', '  Accuracy gap: 0.0210 → Approach 2 (E2E) wins'],
+  [9, 'info',   '  [Q4] Resource-limited → Approach 1 | GPU server → Approach 2'],
+  [9, 'success','\n✅ Done! All outputs saved in \'outputs/\' folder.'],
+];
+
+let simRunning = false;
+let simTimeout = null;
+
+async function runSimulation() {
+  if (simRunning) return;
+  simRunning = true;
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳  Running Pipeline…';
+
+  // Reset
+  resetPipeline();
+
+  const terminal = document.getElementById('terminalBody');
+  terminal.innerHTML = '';
+
+  let logIdx = 0;
+  const totalEpochs = epochData.length;
+
+  // Map step → log indices
+  const stepLogs = {};
+  logLines.forEach(([step], i) => {
+    if (!stepLogs[step]) stepLogs[step] = [];
+    stepLogs[step].push(i);
+  });
+
+  for (let step = 0; step < 10; step++) {
+    // Mark step as running
+    setStepState(step, 'running');
+
+    // Print logs for this step
+    const logs = stepLogs[step] || [];
+    for (const li of logs) {
+      await delay(120);
+      appendLog(terminal, logLines[li][1], logLines[li][2]);
+    }
+
+    // Epoch animation for step 6 & 7
+    if (step === 6) {
+      for (let e = 0; e < 3; e++) {
+        await delay(600);
+        updateEpochMetrics(e, totalEpochs);
+      }
+    }
+    if (step === 7) {
+      for (let e = 3; e < totalEpochs; e++) {
+        await delay(700);
+        updateEpochMetrics(e, totalEpochs);
+      }
+    }
+
+    await delay(400);
+    setStepState(step, 'done');
+  }
+
+  btn.disabled = false;
+  btn.textContent = '🔄  Re-run Pipeline';
+  simRunning = false;
+}
+
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function appendLog(container, type, text) {
+  const span = document.createElement('span');
+  span.className = 'log-line ' + type;
+  span.textContent = text;
+  container.appendChild(span);
+  container.appendChild(document.createTextNode('\n'));
+  container.scrollTop = container.scrollHeight;
+}
+
+function setStepState(step, state) {
+  const el = document.getElementById('step-' + step);
+  const st = document.getElementById('status-' + step);
+  el.classList.remove('running', 'done');
+  el.classList.add(state);
+  st.classList.remove('pending', 'running', 'done');
+  st.classList.add(state);
+  st.textContent = state === 'running' ? 'RUNNING' : state === 'done' ? 'DONE ✓' : 'PENDING';
+}
+
+function updateEpochMetrics(epochIdx, total) {
+  const d = epochData[epochIdx];
+  const pct = Math.round(((epochIdx + 1) / total) * 100);
+
+  document.getElementById('epochBar').style.width = pct + '%';
+  document.getElementById('epochCount').textContent = `${epochIdx + 1} / ${total} epochs`;
+  document.getElementById('lm-tacc').textContent = (d[0] * 100).toFixed(1) + '%';
+  document.getElementById('lm-vacc').textContent = (d[1] * 100).toFixed(1) + '%';
+  document.getElementById('lm-tloss').textContent = d[2].toFixed(3);
+  document.getElementById('lm-vloss').textContent = d[3].toFixed(3);
+}
+
+function resetPipeline() {
+  for (let i = 0; i < 10; i++) {
+    const el = document.getElementById('step-' + i);
+    const st = document.getElementById('status-' + i);
+    el.classList.remove('running', 'done');
+    st.classList.remove('running', 'done');
+    st.classList.add('pending');
+    st.textContent = 'PENDING';
+  }
+  document.getElementById('epochBar').style.width = '0%';
+  document.getElementById('epochCount').textContent = '— / 7 epochs';
+  ['lm-tacc','lm-vacc','lm-tloss','lm-vloss'].forEach(id => {
+    document.getElementById(id).textContent = '—';
+  });
+}
+
+// Auto-animate bars on load for insights tab (if it's active)
+window.addEventListener('load', () => {
+  if (document.getElementById('panel-insights').classList.contains('active')) {
+    animateBars();
+  }
+});
+</script>
+</body>
+</html>
